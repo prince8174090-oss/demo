@@ -1,0 +1,19 @@
+<html>
+<head>
+<title>press button </title>
+</head>
+<body style="text-align:center; margin:50px;">
+
+<h1>change  background-color if button was pressed</h1>
+<button onclick="changecolor()">change color</button>
+<script>
+function changecolor()
+{
+let colors = ["red","green","blue","lime","pink","gray"];
+let randomColor = colors[Math.floor(Math.random()* colors.length)];
+document.body.style.backgroundColor = randomColor;
+
+}
+</script>
+</body>
+</html>

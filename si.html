@@ -1,0 +1,62 @@
+<html>
+<head>
+<title>simple intrest</title>
+<script>
+function si(){
+var p,r,t,i,total;
+
+p=Number(document.getElementById("p").value);
+r=Number(document.getElementById("r").value);
+t=Number(document.getElementById("t").value);
+
+	i=p*r*t/100;
+	total= p+i;
+document.getElementById("i").value=i;
+document.getElementById("total").value=total;
+
+}
+
+</script>
+</head>
+<body>
+<table border="2">
+<caption>
+ calculate simple intrest
+</caption>
+<tr>
+<td>principal amount</td>
+<td><input id="p"></td>
+</tr>
+<tr>
+<td>rate%</td>
+<td><input id="r"></td>
+</tr>
+
+<tr>
+<td>time</td>
+<td><input id="t"></td>
+</tr>
+
+<tr>
+<td><input type ="submit" value="calculate si" onclick= "si()";></td>
+
+</TR>
+
+<tr><td>interest</td>
+<td><input id ="i"></td></tr>
+
+
+<tr><td>total amount</td>
+<td><input id ="total"></td></tr> 
+
+
+
+
+
+
+
+
+
+</table>
+</body>
+</html>

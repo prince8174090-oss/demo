@@ -1,0 +1,67 @@
+<html>
+<head>
+<title>
+ci calculator</title>
+<script>
+function ci()
+{
+var p,r,t,i,total;
+
+p=Number(document.getElementById("p").value);
+r=Number(document.getElementById("r").value);
+t=Number(document.getElementById("t").value);
+ total = p * Math.pow((1 + r / 100), t);  
+ i = total - p;
+
+document.getElementById("i").value=i;
+document.getElementById("total").value=total;
+
+
+
+}
+
+</script>
+</head>
+<body>
+<table border="3">
+
+<h1>ci calculator</h1>
+
+<tr>
+<td>
+principal amount</td>
+<td><input id="p"></td></tr>
+
+<tr>
+<td>
+ rate%</td>
+<td><input id="r"></td></tr>
+
+
+<tr>
+<td>
+time</td>
+<td><input id="t"></td></tr>
+
+<TR><TD><input type="submit" value="ci calculator" onclick="ci()"; ></TD></TR>
+
+
+<tr>
+<td>
+interest</td>
+<td><input id="i"></td></tr>
+
+
+<tr>
+<td>
+total amount</td>
+<td><input id="total"></td></tr>
+
+
+
+
+
+
+</table>
+</body>
+</html>

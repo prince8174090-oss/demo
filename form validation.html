@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Form Validation Example</title>
+
+  <style>
+    :root{
+      --bg:#f7fafc; --card:#fff; --accent:#2563eb; --error:#dc2626; --muted:#6b7280;
+      --radius:12px;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    body{
+      background: linear-gradient(180deg,#eef2ff 0%,var(--bg) 100%);
+      margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+      padding:2rem;
+    }
+    .card{
+      background:var(--card); width:100%; max-width:640px; border-radius:var(--radius);
+      box-shadow:0 8px 30px rgba(16,24,40,0.08); padding:1.25rem 1.5rem;
+    }
+    h1{ margin:0 0 0.5rem; font-size:1.25rem; }
+    p.lead{ margin:0 0 1rem; color:var(--muted); font-size:0.95rem; }
+
+    form{ display:grid; gap:0.75rem; }
+    .field{ display:grid; gap:0.35rem; }
+    label{ font-weight:600; font-size:0.9rem; }
+    input[type="text"],input[type="email"],input[type="password"],input[type="number"],input[type="tel"],select,textarea{
+      padding:0.55rem 0.65rem; border-radius:8px; border:1px solid #e6e9ef; outline:none; font-size:0.95rem;
+      background:linear-gradient(180deg,#fff,#fbfdff);
+      transition: box-shadow .12s, border-color .12s;
+    }
+    input:focus{ box-shadow:0 0 0 4px rgba(37,99,235,0.08); border-color:var(--accent); }
+
+    .row{ display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; }
+    .help{ font-size:0.85rem; color:var(--muted); }
+    .error{ color:var(--error); font-size:0.85rem; margin-top:0.15rem; display:none; }
+    .error.visible{ display:block; }
+
+    .actions{ display:flex; gap:0.5rem; align-items:center; margin-top:0.5rem; }
+    button{ background:var(--accent); color:white; padding:0.6rem 0.9rem; border-radius:10px; border:0; cursor:pointer; font-weight:600; }
+    button[disabled]{ opacity:0.6; cursor:not-allowed; }
+
+    .success{ background:#ecfdf5; border:1px solid #bbf7d0; color:#065f46; padding:0.5rem 0.75rem; border-radius:8px; display:none; }
+    .strength{ font-size:0.85rem; color:var(--muted); }
+  </style>
+</head>
+<body>
+
+  <main class="card" aria-labelledby="title">
+    <h1 id="title">Sign up — form validation demo</h1>
+    <p class="lead">Client-side validation with accessible error messages and real-time feedback.</p>
+
+    <form id="signupForm" novalidate>
+      <div class="field">
+        <label for="fullname">Full name</label>
+        <input id="fullname" name="fullname" type="text" required autocomplete="name" minlength="3" />
+        <div class="error" id="err-fullname" aria-live="polite"></div>
+      </div>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" required autocomplete="email" />
+        <div class="error" id="err-email" aria-live="polite"></div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password" />
+          <div class="strength" id="pwd-strength">At least 8 characters, a mix of letters and numbers.</div>
+          <div class="error" id="err-password" aria-live="polite"></div>
+        </div>
+
+        <div class="field">
+          <label for="confirm">Confirm password</label>
+          <input id="confirm" name="confirm" type="password" required autocomplete="new-password" />
+          <div class="error" id="err-confirm" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="age">Age</label>
+          <input id="age" name="age" type="number" min="1" max="120" required />
+          <div class="error" id="err-age" aria-live="polite"></div>
+        </div>
+
+        <div class="field">
+          <label for="phone">Phone</label>
+          <input id="phone" name="phone" type="tel" pattern="^\d{10}$" placeholder="10 digits" />
+          <div class="error" id="err-phone" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>
+          <input id="terms" name="terms" type="checkbox" required /> I agree to the terms
+        </label>
+        <div class="error" id="err-terms" aria-live="polite"></div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="submitBtn">Create account</button>
+        <div class="success" id="successMsg" role="status" aria-live="polite"></div>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    // ---- Utility helpers
+    const qs = sel => document.querySelector(sel);
+    const byId = id => document.getElementById(id);
+
+    const form = byId('signupForm');
+    const submitBtn = byId('submitBtn');
+    const successMsg = byId('successMsg');
+
+    // Fields & error elements
+    const fields = {
+      fullname: { el: byId('fullname'), err: byId('err-fullname') },
+      email:    { el: byId('email'),    err: byId('err-email') },
+      password: { el: byId('password'), err: byId('err-password') },
+      confirm:  { el: byId('confirm'),  err: byId('err-confirm') },
+      age:      { el: byId('age'),      err: byId('err-age') },
+      phone:    { el: byId('phone'),    err: byId('err-phone') },
+      terms:    { el: byId('terms'),    err: byId('err-terms') },
+    };
+
+    // Regex helpers
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const phoneRegex = /^\d{10}$/;
+    const hasNumber = /[0-9]/;
+    const hasUpper = /[A-Z]/;
+    const hasLower = /[a-z]/;
+    const hasSpecial = /[!@#\$%\^&\*]/;
+
+    // Show / hide errors
+    function showError(field, message) {
+      const { el, err } = fields[field];
+      err.textContent = message;
+      err.classList.toggle('visible', !!message);
+      el.setAttribute('aria-invalid', !!message);
+    }
+
+    function clearError(field){
+      showError(field, '');
+    }
+
+    // Validate each field and return boolean
+    function validateFullname(){
+      const v = fields.fullname.el.value.trim();
+      if(!v) { showError('fullname','Full name is required.'); return false; }
+      if(v.length < 3){ showError('fullname','Name must be at least 3 characters.'); return false; }
+      clearError('fullname'); return true;
+    }
+
+    function validateEmail(){
+      const v = fields.email.el.value.trim();
+      if(!v) { showError('email','Email is required.'); return false; }
+      if(!emailRegex.test(v)){ showError('email','Enter a valid email address.'); return false; }
+      clearError('email'); return true;
+    }
+
+    function passwordStrengthScore(password){
+      // simple heuristic (0-4)
+      let score = 0;
+      if(password.length >= 8) score++;
+      if(hasNumber.test(password)) score++;
+      if(hasUpper.test(password) && hasLower.test(password)) score++;
+      if(hasSpecial.test(password)) score++;
+      return score;
+    }
+
+    function validatePassword(){
+      const v = fields.password.el.value;
+      if(!v){ showError('password','Password is required.'); return false; }
+      if(v.length < 8){ showError('password','Password must be at least 8 characters.'); return false; }
+      const score = passwordStrengthScore(v);
+      const strengthEl = byId('pwd-strength');
+      const labels = ['Very weak','Weak','Okay','Good','Strong'];
+      strengthEl.textContent = `Strength: ${labels[score]} (${score}/4) — include letters, numbers, and symbols.`;
+      if(score < 2){
+        showError('password','Try a stronger password (add numbers and mix case).');
+        return false;
+      }
+      clearError('password'); return true;
+    }
+
+    function validateConfirm(){
+      const pwd = fields.password.el.value;
+      const c = fields.confirm.el.value;
+      if(!c){ showError('confirm','Please confirm your password.'); return false; }
+      if(pwd !== c){ showError('confirm','Passwords do not match.'); return false; }
+      clearError('confirm'); return true;
+    }
+
+    function validateAge(){
+      const v = fields.age.el.value;
+      if(!v){ showError('age','Age is required.'); return false; }
+      const n = Number(v);
+      if(Number.isNaN(n) || n < 1 || n > 120){ showError('age','Enter a valid age between 1 and 120.'); return false; }
+      clearError('age'); return true;
+    }
+
+    function validatePhone(){
+      const v = fields.phone.el.value.trim();
+      if(!v){ clearError('phone'); return true; } // optional
+      if(!phoneRegex.test(v)){ showError('phone','Phone must be exactly 10 digits (no spaces).'); return false; }
+      clearError('phone'); return true;
+    }
+
+    function validateTerms(){
+      if(!fields.terms.el.checked){ showError('terms','You must agree to the terms.'); return false; }
+      clearError('terms'); return true;
+    }
+
+    // Check all
+    function validateAll(){
+      const validators = [
+        validateFullname,
+        validateEmail,
+        validatePassword,
+        validateConfirm,
+        validateAge,
+        validatePhone,
+        validateTerms
+      ];
+      const results = validators.map(fn => fn());
+      return results.every(Boolean);
+    }
+
+    // Hook up real-time validation
+    fields.fullname.el.addEventListener('input', validateFullname);
+    fields.email.el.addEventListener('input', validateEmail);
+    fields.password.el.addEventListener('input', () => {
+      validatePassword();
+      if(fields.confirm.el.value) validateConfirm();
+    });
+    fields.confirm.el.addEventListener('input', validateConfirm);
+    fields.age.el.addEventListener('input', validateAge);
+    fields.phone.el.addEventListener('input', validatePhone);
+    fields.terms.el.addEventListener('change', validateTerms);
+
+    // On submit
+    form.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      successMsg.style.display = 'none';
+      // run all validators
+      const ok = validateAll();
+      if(!ok){
+        // focus first invalid element
+        const firstInvalid = form.querySelector('[aria-invalid="true"]');
+        if(firstInvalid) firstInvalid.focus();
+        return;
+      }
+
+      // If you want to actually submit to a server, do the fetch/axios call here.
+      // For demo we'll just show success
+      successMsg.textContent = 'Account created! (demo — no network request made)';
+      successMsg.style.display = 'block';
+
+      // Optionally reset form after success
+      // form.reset();
+      // clear error states
+      // Object.keys(fields).forEach(k => clearError(k));
+    });
+
+    // Progressive enhancement: prevent native browser validation bubbling
+    form.addEventListener('invalid', (e) => {
+      e.preventDefault(); // we show custom messages instead
+    }, true);
+
+    // Accessibility: allow Enter on any input to trigger validation/submit
+    Object.values(fields).forEach(f => {
+      if(f.el && f.el.tagName === 'INPUT'){
+        f.el.addEventListener('keyup', (ev) => {
+          if(ev.key === 'Enter' && document.activeElement.type !== 'textarea'){
+            // Attempt submit (will run our validation)
+            submitBtn.click();
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
